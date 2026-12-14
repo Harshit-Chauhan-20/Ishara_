@@ -1,0 +1,9 @@
+**/.env*
+**/node_modules
+**/.next
+**/.medusa
+**/dist
+**/coverage
+.git
+.turbo
+*.log

@@ -7,11 +7,21 @@ checkEnvVariables()
  */
 const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
+const MEDUSA_BACKEND_URL =
+  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
+  (process.env.VERCEL ? "/api" : undefined)
 
 /**
  * @type {import('next').NextConfig}
  */
 const nextConfig = {
+  ...(MEDUSA_BACKEND_URL
+    ? {
+        env: {
+          NEXT_PUBLIC_MEDUSA_BACKEND_URL: MEDUSA_BACKEND_URL,
+        },
+      }
+    : {}),
   reactStrictMode: true,
   async headers() {
     return [
