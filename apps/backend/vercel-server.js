@@ -5,6 +5,7 @@ const path = require("node:path");
 const port = Number(process.env.PORT || 80);
 const medusaPort = Number(process.env.MEDUSA_INTERNAL_PORT || 9000);
 const repoRoot = path.resolve(__dirname, "../..");
+let medusaExited = false;
 
 const medusa = spawn("npm", ["run", "--workspace=@dtc/backend", "start"], {
   cwd: repoRoot,
@@ -12,7 +13,61 @@ const medusa = spawn("npm", ["run", "--workspace=@dtc/backend", "start"], {
   stdio: "inherit",
 });
 
-const server = createServer((incoming, outgoing) => {
+async function waitForMedusaReady() {
+  const deadline = Date.now() + 60_000;
+  let lastError;
+
+  while (Date.now() < deadline) {
+    if (medusaExited) {
+      throw new Error("Medusa exited before becoming ready");
+    }
+
+    const ready = await new Promise((resolve) => {
+      const probe = httpRequest(
+        {
+          hostname: "127.0.0.1",
+          port: medusaPort,
+          path: "/health",
+          method: "GET",
+        },
+        (response) => {
+          response.resume();
+          response.on("end", () => resolve(response.statusCode === 200));
+        }
+      );
+
+      probe.setTimeout(1_000, () => {
+        probe.destroy(new Error("Medusa health check timed out"));
+      });
+      probe.on("error", (error) => {
+        lastError = error;
+        resolve(false);
+      });
+      probe.end();
+    });
+
+    if (ready) {
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  throw new Error(
+    `Medusa did not become ready within 60 seconds${lastError ? `: ${lastError.message}` : ""}`
+  );
+}
+
+let medusaReady;
+const server = createServer(async (incoming, outgoing) => {
+  try {
+    await medusaReady;
+  } catch {
+    outgoing.writeHead(503, { "content-type": "text/plain" });
+    outgoing.end("Backend service unavailable");
+    return;
+  }
+
   const incomingUrl = new URL(incoming.url || "/", "http://localhost");
 
   if (/^\/api\/(?:app|admin)(?:\/|$)/.test(incomingUrl.pathname)) {
@@ -51,6 +106,11 @@ const server = createServer((incoming, outgoing) => {
   incoming.pipe(upstream);
 });
 
+medusaReady = waitForMedusaReady();
+medusaReady.catch((error) => {
+  console.error("Medusa readiness check failed:", error);
+});
+
 medusa.on("error", (error) => {
   console.error("Unable to start Medusa:", error);
   server.close(() => {
@@ -59,6 +119,7 @@ medusa.on("error", (error) => {
 });
 
 medusa.on("exit", (code, signal) => {
+  medusaExited = true;
   if (code !== 0) {
     console.error(
       `Medusa exited with code ${code} (signal: ${signal || "none"})`
