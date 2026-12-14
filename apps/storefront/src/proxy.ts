@@ -10,12 +10,12 @@ const regionMapCache = {
   regionMapUpdated: Date.now(),
 }
 
-async function getRegionMap(cacheId: string, request: NextRequest) {
+async function getRegionMap(request: NextRequest) {
   const { regionMap, regionMapUpdated } = regionMapCache
 
   if (!BACKEND_URL) {
     throw new Error(
-      "Middleware.ts: Error fetching regions. Did you set up regions in your Medusa Admin and define a NEXT_PUBLIC_MEDUSA_BACKEND_URL environment variable."
+      "Proxy: Error fetching regions. Did you set up regions in your Medusa Admin and define a NEXT_PUBLIC_MEDUSA_BACKEND_URL environment variable."
     )
   }
 
@@ -23,7 +23,7 @@ async function getRegionMap(cacheId: string, request: NextRequest) {
     !regionMap.keys().next().value ||
     regionMapUpdated < Date.now() - 3600 * 1000
   ) {
-    // Fetch regions from Medusa. We can't use the JS client here because middleware is running on Edge and the client needs a Node environment.
+    // Proxy can't use the service binding, so regions are fetched via the public API route.
     const backendUrl = BACKEND_URL.replace(/\/$/, "")
     const response = await fetch(
       new URL(`${backendUrl}/store/regions`, request.url),
@@ -32,11 +32,6 @@ async function getRegionMap(cacheId: string, request: NextRequest) {
         headers: {
           "x-publishable-api-key": PUBLISHABLE_API_KEY!,
         },
-        next: {
-          revalidate: 3600,
-          tags: [`regions-${cacheId}`],
-        },
-        cache: "force-cache",
       }
     )
 
@@ -91,7 +86,7 @@ async function getCountryCode(
 /**
  * Middleware to handle region selection and onboarding status.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes(".")) {
     return NextResponse.next()
   }
@@ -99,7 +94,7 @@ export async function middleware(request: NextRequest) {
   const cacheIdCookie = request.cookies.get("_medusa_cache_id")
   const cacheId = cacheIdCookie?.value || crypto.randomUUID()
 
-  const regionMap = await getRegionMap(cacheId, request)
+  const regionMap = await getRegionMap(request)
   const countryCode = await getCountryCode(request, regionMap)
 
   // if the country code is available, use it, otherwise use the default region
