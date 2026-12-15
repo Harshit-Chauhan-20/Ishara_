@@ -13,10 +13,11 @@ import { Locale } from "@lib/data/locales"
 
 
 const SideMenuItems = {
+  Home: "/",
+  All: "/store",
   Mats: "/categories/mats",
   Perfumes: "/categories/perfumes",
   Runners: "/categories/runners",
-  All: "/store",
   Account: "/account",
   Cart: "/cart",
 }
@@ -25,14 +26,12 @@ type SideMenuProps = {
   regions: HttpTypes.StoreRegion[] | null
   locales: Locale[] | null
   currentLocale: string | null
-  customerName: string | null
 }
 
 const SideMenu = ({
   regions,
   locales,
   currentLocale,
-  customerName,
 }: SideMenuProps) => {
   const countryToggleState = useToggleState()
   const languageToggleState = useToggleState()
@@ -94,9 +93,7 @@ const SideMenu = ({
                               onClick={close}
                               data-testid={`${name.toLowerCase()}-link`}
                             >
-                              {name === "Account" && customerName
-                                ? `Hi, ${customerName}`
-                                : name}
+                              {name}
                             </LocalizedClientLink>
                           </li>
                         )

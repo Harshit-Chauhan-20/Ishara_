@@ -34,7 +34,6 @@ export default async function Nav({
                 regions={regions}
                 locales={locales}
                 currentLocale={currentLocale}
-                customerName={customerName}
               />
             </div>
           </div>
