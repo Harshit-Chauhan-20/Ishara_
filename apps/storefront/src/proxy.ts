@@ -31,6 +31,8 @@ async function getRegionMap(request: NextRequest) {
         method: "GET",
         headers: {
           "x-publishable-api-key": PUBLISHABLE_API_KEY!,
+          // Preserve Vercel Deployment Protection auth on this same-origin fetch.
+          cookie: request.headers.get("cookie") ?? "",
         },
       }
     )
