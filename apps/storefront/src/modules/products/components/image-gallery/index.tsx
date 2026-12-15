@@ -8,14 +8,21 @@ type ImageGalleryProps = {
 
 const ImageGallery = ({ images }: ImageGalleryProps) => {
   return (
-    <div className="flex items-start relative">
-      <div className="flex flex-col flex-1 small:mx-4 medium:mx-16 gap-y-4">
+    <div className="relative flex w-full min-w-0 items-start">
+      <div
+        className="no-scrollbar flex w-full min-w-0 snap-x snap-mandatory flex-row gap-x-3 overflow-x-auto overscroll-x-contain small:mx-4 small:w-auto small:flex-1 small:snap-none small:flex-col small:gap-y-4 small:overflow-visible medium:mx-16"
+        role="region"
+        aria-label="Product images"
+      >
         {images.map((image, index) => {
           return (
             <Container
               key={image.id}
-              className="relative aspect-[29/34] w-full overflow-hidden bg-ui-bg-subtle"
+              className="relative aspect-[29/34] w-[calc(100%_-_2rem)] shrink-0 snap-center overflow-hidden bg-ui-bg-subtle small:w-full small:snap-none"
               id={image.id}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${index + 1} of ${images.length}`}
             >
               {!!image.url && (
                 <Image
@@ -24,7 +31,7 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
                   className="absolute inset-0 rounded-rounded"
                   alt={`Product image ${index + 1}`}
                   fill
-                  sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"
+                  sizes="(max-width: 1023px) calc(100vw - 2rem), 800px"
                   style={{
                     objectFit: "cover",
                   }}
