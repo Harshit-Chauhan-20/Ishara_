@@ -8,6 +8,7 @@ COPY apps/storefront/package.json apps/storefront/package.json
 RUN npm ci
 
 COPY . .
-RUN npm run build --workspace=@dtc/backend
+RUN npm run build --workspace=@dtc/backend \
+  && test -f apps/backend/.medusa/server/public/admin/index.html
 
 CMD ["node", "apps/backend/vercel-server.js"]

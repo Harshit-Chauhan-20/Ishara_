@@ -1,16 +1,33 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "REDIS_URL",
+    "STORE_CORS",
+    "ADMIN_CORS",
+    "AUTH_CORS",
     "JWT_SECRET",
     "COOKIE_SECRET",
-    "STORE_CORS",
-    "AUTH_CORS",
-    "DATABASE_URL"
+    "RAZORPAY_KEY_ID",
+    "RAZORPAY_KEY_SECRET",
+    "RAZORPAY_WEBHOOK_SECRET"
+  ],
+  "globalEnv": [
+    "NEXT_PUBLIC_MEDUSA_BACKEND_URL",
+    "NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_DEFAULT_REGION",
+    "NEXT_PUBLIC_BASE_URL",
+    "NEXT_PUBLIC_STRIPE_KEY",
+    "NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_ADYEN_CLIENT_KEY",
+    "NEXT_PUBLIC_ADYEN_ENVIRONMENT",
+    "MEDUSA_CLOUD_S3_HOSTNAME",
+    "MEDUSA_CLOUD_S3_PATHNAME"
   ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**"]
+      "outputs": ["dist/**", ".next/**", ".medusa/**"]
     },
     "dev": {
       "cache": false,

@@ -2,6 +2,8 @@ const { spawn } = require("node:child_process");
 const { request: httpRequest, createServer } = require("node:http");
 const path = require("node:path");
 
+const medusaCliPath = require.resolve("@medusajs/cli/cli.js");
+
 class BackendStartupError extends Error {
   constructor(message) {
     super(message);
@@ -11,11 +13,11 @@ class BackendStartupError extends Error {
 
 const port = Number(process.env.PORT || 80);
 const medusaPort = Number(process.env.MEDUSA_INTERNAL_PORT || 9000);
-const repoRoot = path.resolve(__dirname, "../..");
+const medusaServerRoot = path.resolve(__dirname, ".medusa", "server");
 let medusaExited = false;
 
-const medusa = spawn("npm", ["run", "--workspace=@dtc/backend", "start"], {
-  cwd: repoRoot,
+const medusa = spawn(process.execPath, [medusaCliPath, "start"], {
+  cwd: medusaServerRoot,
   env: { ...process.env, PORT: String(medusaPort) },
   stdio: "inherit",
 });
@@ -119,6 +121,7 @@ medusaReady.catch((error) => {
 });
 
 medusa.on("error", (error) => {
+  medusaExited = true;
   console.error("Unable to start Medusa:", error);
   server.close(() => {
     process.exitCode = 1;
