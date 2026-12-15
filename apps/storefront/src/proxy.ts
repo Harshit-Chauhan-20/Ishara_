@@ -23,7 +23,7 @@ async function getRegionMap(request: NextRequest) {
     !regionMap.keys().next().value ||
     regionMapUpdated < Date.now() - 3600 * 1000
   ) {
-    // Proxy can't use the service binding, so regions are fetched via the public API route.
+    // Resolve regions through the configured backend origin.
     const backendUrl = BACKEND_URL.replace(/\/$/, "")
     const response = await fetch(
       new URL(`${backendUrl}/store/regions`, request.url),

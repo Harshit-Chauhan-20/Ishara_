@@ -18,6 +18,7 @@ import {
   MedusaError,
   Modules,
 } from "@medusajs/framework/utils"
+import { normalizeEmail } from "../utils/normalize-email"
 
 const demoCatalog = [
   {
@@ -156,7 +157,9 @@ const demoProducts: DemoProduct[] = demoCatalog.flatMap(
 )
 
 const getDemoEmail = (index: number) =>
-  `ishara-demo-customer-${String(index + 1).padStart(3, "0")}@example.com`
+  normalizeEmail(
+    `ishara-demo-customer-${String(index + 1).padStart(3, "0")}@example.com`
+  )
 
 export default async function seedDemoData({
   container,
@@ -667,7 +670,7 @@ export default async function seedDemoData({
 
   const customerEmails = Array.from(
     { length: DEMO_CUSTOMER_COUNT },
-    (_, index) => getDemoEmail(index)
+    (_, index) => normalizeEmail(getDemoEmail(index))
   )
   const { data: existingCustomers } = await query.graph({
     entity: "customer",
@@ -685,10 +688,10 @@ export default async function seedDemoData({
     existingCustomers
       .filter((customer) => customer.email)
       .map((customer) => [
-        customer.email!,
+        normalizeEmail(customer.email!),
         {
           id: customer.id,
-          email: customer.email!,
+          email: normalizeEmail(customer.email!),
           first_name: customer.first_name,
           last_name: customer.last_name,
           metadata: customer.metadata,
@@ -726,9 +729,10 @@ export default async function seedDemoData({
 
     for (const customer of createdCustomers) {
       if (customer.email) {
-        existingCustomersByEmail.set(customer.email, {
+        const email = normalizeEmail(customer.email)
+        existingCustomersByEmail.set(email, {
           id: customer.id,
-          email: customer.email,
+          email,
           first_name: customer.first_name,
           last_name: customer.last_name,
           metadata: customer.metadata,
@@ -743,19 +747,23 @@ export default async function seedDemoData({
       existingCustomersByEmail.get(email),
     ])
   )
-  const orderEmails = customerEmails.slice(0, DEMO_ORDER_COUNT)
+  const orderEmails = customerEmails
+    .slice(0, DEMO_ORDER_COUNT)
+    .map(normalizeEmail)
   const { data: existingOrders } = await query.graph({
     entity: "order",
     fields: ["id", "email", "metadata"],
     filters: { email: orderEmails },
   })
   const existingOrdersByEmail = new Map(
-    existingOrders.map((order) => [order.email, order])
+    existingOrders
+      .filter((order) => order.email)
+      .map((order) => [normalizeEmail(order.email!), order])
   )
   let ordersCreated = 0
 
   for (let index = 0; index < DEMO_ORDER_COUNT; index += 1) {
-    const email = orderEmails[index]
+    const email = normalizeEmail(orderEmails[index])
     const existingOrder = existingOrdersByEmail.get(email)
 
     if (existingOrder) {

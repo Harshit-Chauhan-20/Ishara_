@@ -14,10 +14,13 @@ function checkEnvVariables() {
     c;
     return !process.env[env.key];
   });
+  const invalidPublishableKey =
+    process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY &&
+    !process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY.startsWith("pk_");
 
-  if (missingEnvs.length > 0) {
+  if (missingEnvs.length > 0 || invalidPublishableKey) {
     console.error(
-      c.red.bold("\n🚫 Error: Missing required environment variables\n")
+      c.red.bold("\n🚫 Error: Invalid or missing required environment variables\n")
     );
 
     missingEnvs.forEach(function (env) {
@@ -26,6 +29,14 @@ function checkEnvVariables() {
         console.error(c.dim(`    ${env.description}\n`));
       }
     });
+
+    if (invalidPublishableKey) {
+      console.error(
+        c.yellow(
+          "  NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY must be a Medusa publishable key beginning with pk_; do not use an admin or secret API key.\n"
+        )
+      );
+    }
 
     console.error(
       c.yellow(

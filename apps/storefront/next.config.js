@@ -48,6 +48,14 @@ const nextConfig = {
           destination: "/:countryCode/products/:handle/markdown",
         },
       ],
+      afterFiles: MEDUSA_BACKEND_URL && !MEDUSA_BACKEND_URL.startsWith("/")
+        ? [
+            {
+              source: "/api/:path*",
+              destination: `${MEDUSA_BACKEND_URL.replace(/\/$/, "")}/api/:path*`,
+            },
+          ]
+        : [],
     }
   },
   logging: {

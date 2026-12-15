@@ -33,9 +33,45 @@ const paymentProviders = configuredRazorpayCredentials === 3
     ]
   : []
 
+const disableRedis = ["true", "1", "yes"].includes(
+  process.env.DISABLE_REDIS?.trim().toLowerCase() ?? ""
+)
+const redisUrl = disableRedis
+  ? undefined
+  : process.env.REDIS_URL?.trim() || undefined
+
+const redisModules = redisUrl
+  ? [
+      {
+        key: Modules.EVENT_BUS,
+        resolve: '@medusajs/medusa/event-bus-redis',
+        options: {
+          redisUrl,
+        },
+      },
+      {
+        key: Modules.LOCKING,
+        resolve: '@medusajs/medusa/locking',
+        options: {
+          providers: [
+            {
+              resolve: '@medusajs/medusa/locking-redis',
+              id: 'locking-redis',
+              is_default: true,
+              options: {
+                redisUrl,
+              },
+            },
+          ],
+        },
+      },
+    ]
+  : []
+
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    redisUrl,
     http: {
       storeCors: process.env.STORE_CORS!,
       adminCors: process.env.ADMIN_CORS!,
@@ -45,6 +81,7 @@ module.exports = defineConfig({
     }
   },
   modules: [
+    ...redisModules,
     {
       key: Modules.PAYMENT,
       resolve: '@medusajs/medusa/payment',
