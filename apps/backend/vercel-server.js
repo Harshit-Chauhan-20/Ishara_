@@ -2,6 +2,13 @@ const { spawn } = require("node:child_process");
 const { request: httpRequest, createServer } = require("node:http");
 const path = require("node:path");
 
+class BackendStartupError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "BackendStartupError";
+  }
+}
+
 const port = Number(process.env.PORT || 80);
 const medusaPort = Number(process.env.MEDUSA_INTERNAL_PORT || 9000);
 const repoRoot = path.resolve(__dirname, "../..");
@@ -19,7 +26,7 @@ async function waitForMedusaReady() {
 
   while (Date.now() < deadline) {
     if (medusaExited) {
-      throw new Error("Medusa exited before becoming ready");
+      throw new BackendStartupError("Medusa exited before becoming ready");
     }
 
     const ready = await new Promise((resolve) => {
@@ -53,7 +60,7 @@ async function waitForMedusaReady() {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 
-  throw new Error(
+  throw new BackendStartupError(
     `Medusa did not become ready within 60 seconds${lastError ? `: ${lastError.message}` : ""}`
   );
 }
