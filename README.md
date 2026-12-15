@@ -3,18 +3,18 @@
 ## Deploying with Render and Vercel
 
 Render hosts the Medusa backend as a Docker web service. Vercel hosts the
-Next.js storefront. The Vercel rewrite sends `/api/*` requests to the Render
-origin configured by `NEXT_PUBLIC_MEDUSA_BACKEND_URL`; the exact
-`/api/payment-return` route remains on the storefront. The backend container
-strips the `/api` prefix before forwarding requests to Medusa.
+Next.js storefront. The Next.js rewrite sends `/api/*` requests to the Render
+origin configured by `NEXT_PUBLIC_MEDUSA_BACKEND_URL`, removing the `/api`
+prefix; the exact `/api/payment-return` route remains on the storefront.
 
 Create the Render service from the repository with the repository root as the
 Docker build context and `apps/backend/Dockerfile` as the Dockerfile path. Do
 not set the Render root directory to `apps/backend`: the Dockerfile needs the
 root npm workspace and lockfile. Leave the start command unset so the
-Dockerfile's `CMD` starts `apps/backend/vercel-server.js`. Render supplies
-`PORT`; the wrapper probes Medusa on its internal port and listens on the
-public port. Configure the Render health check path as `/api/health`.
+Dockerfile's `CMD` starts Medusa directly from the compiled
+`apps/backend/.medusa/server` directory. Render supplies `PORT`; Medusa binds
+to that port (or `9000` if it is unset). Configure the Render health check
+path as `/health`.
 
 For production Redis, create a Render **Key Value** instance in the same
 workspace and region as the backend. Copy its internal connection URL from the

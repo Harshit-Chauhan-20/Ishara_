@@ -52,7 +52,7 @@ const nextConfig = {
         ? [
             {
               source: "/api/:path*",
-              destination: `${MEDUSA_BACKEND_URL.replace(/\/$/, "")}/api/:path*`,
+              destination: `${MEDUSA_BACKEND_URL.replace(/\/$/, "")}/:path*`,
             },
           ]
         : [],

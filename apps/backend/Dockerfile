@@ -11,4 +11,6 @@ COPY . .
 RUN npm run build --workspace=@dtc/backend \
   && test -f apps/backend/.medusa/server/public/admin/index.html
 
-CMD ["node", "apps/backend/vercel-server.js"]
+WORKDIR /app/apps/backend/.medusa/server
+
+CMD ["sh", "-c", "exec npx medusa start --host 0.0.0.0 --port ${PORT:-9000}"]

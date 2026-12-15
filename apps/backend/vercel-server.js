@@ -23,7 +23,7 @@ const medusa = spawn(process.execPath, [medusaCliPath, "start"], {
 });
 
 async function waitForMedusaReady() {
-  const deadline = Date.now() + 60_000;
+  const deadline = Date.now() + 180_000;
   let lastError;
 
   while (Date.now() < deadline) {
@@ -63,14 +63,27 @@ async function waitForMedusaReady() {
   }
 
   throw new BackendStartupError(
-    `Medusa did not become ready within 60 seconds${lastError ? `: ${lastError.message}` : ""}`
+    `Medusa did not become ready within 180 seconds${lastError ? `: ${lastError.message}` : ""}`
   );
 }
 
 let medusaReady;
+
+function getMedusaReadiness() {
+  if (!medusaReady) {
+    medusaReady = waitForMedusaReady().catch((error) => {
+      console.error("Medusa readiness check failed:", error);
+      medusaReady = undefined;
+      throw error;
+    });
+  }
+
+  return medusaReady;
+}
+
 const server = createServer(async (incoming, outgoing) => {
   try {
-    await medusaReady;
+    await getMedusaReadiness();
   } catch {
     outgoing.writeHead(503, { "content-type": "text/plain" });
     outgoing.end("Backend service unavailable");
@@ -115,10 +128,7 @@ const server = createServer(async (incoming, outgoing) => {
   incoming.pipe(upstream);
 });
 
-medusaReady = waitForMedusaReady();
-medusaReady.catch((error) => {
-  console.error("Medusa readiness check failed:", error);
-});
+getMedusaReadiness().catch(() => {});
 
 medusa.on("error", (error) => {
   medusaExited = true;
